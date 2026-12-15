@@ -2206,6 +2206,35 @@ document.addEventListener('fullscreenchange', function() {
       <div class="value" id="clientCities">0</div>
     </div>
   </div>
+  
+  <!-- LINHA DO TEMPO DOS PROJETOS VOSCO -->
+  <div id="clientTimeline" class="metric" style="margin-top:20px">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <h3 style="margin:0 0 6px">Cronograma de projetos</h3>
+        <p style="margin:0;color:#aaa">Acompanhamento mensal da carteira de projetos.</p>
+      </div>
+
+      <div>
+        <label for="clientTimelineYear">Ano-base</label>
+        <select id="clientTimelineYear">
+          <option value="">Carregando...</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="clientTimelineMonths" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:22px">
+    </div>
+
+    <div id="clientTimelineSummary" style="margin-top:22px">
+    </div>
+
+    <div id="clientTimelineProjects" style="margin-top:14px">
+    </div>
+
+  </div>
+  <!-- FIM DA LINHA DO TEMPO -->  
 <div class="client-city-tools" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;position:relative">
   <input
     id="clientCitySearch"
