@@ -3687,7 +3687,263 @@ function refreshClientPresentation() {
   } else {
     clientMap.setView([-23.27, -46.93], 8);
   }
+  renderClientTimeline();
 }
+  
+let clientTimelineSelectedMonth = '';
+
+function clientTimelineMonthNumber(date) {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
+
+  if (month < 1 || month > 12) return null;
+
+  return year * 12 + month - 1;
+}
+
+function clientTimelineFormatDate(date) {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return 'Data não informada';
+  }
+
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+function clientTimelineStatusClass(status) {
+  if (status === 'Finalizado') return '#398b67';
+  if (status === 'Em andamento') return '#4c83c3';
+  if (status === 'Pausado') return '#d49a3a';
+  if (status === 'Planejado') return '#9274c7';
+  return '#777';
+}
+
+function clientTimelineProjectMonths(project) {
+  const start = clientTimelineMonthNumber(project.start);
+  const end = clientTimelineMonthNumber(project.end);
+  const status = project.status || '';
+
+  if (status === 'Finalizado') {
+    return end === null ? [] : [end];
+  }
+
+  if (start === null) return [];
+
+  if (
+    status === 'Em andamento' ||
+    status === 'Planejado' ||
+    status === 'Contratado / aguardando início' ||
+    status === 'Pausado'
+  ) {
+    if (
+      end !== null &&
+      end >= start
+    ) {
+      return Array.from(
+        { length: end - start + 1 },
+        (_, index) => start + index
+      );
+    }
+
+    if (status === 'Em andamento') {
+      const today = new Date();
+      const currentMonth = today.getFullYear() * 12 + today.getMonth();
+
+      return Array.from(
+        { length: Math.max(1, currentMonth - start + 1) },
+        (_, index) => start + index
+      );
+    }
+
+    return [start];
+  }
+
+  return [start];
+}
+
+function selectClientTimelineMonth(month) {
+  clientTimelineSelectedMonth = month;
+  renderClientTimeline();
+}
+
+function renderClientTimeline() {
+  const yearSelect = $('clientTimelineYear');
+  const monthsContainer = $('clientTimelineMonths');
+  const summaryContainer = $('clientTimelineSummary');
+  const projectsContainer = $('clientTimelineProjects');
+
+  if (
+    !yearSelect ||
+    !monthsContainer ||
+    !summaryContainer ||
+    !projectsContainer
+  ) return;
+
+  const validProjects = projects.filter(p =>
+    clientTimelineMonthNumber(p.start) !== null ||
+    clientTimelineMonthNumber(p.end) !== null
+  );
+
+  const years = new Set();
+
+  validProjects.forEach(project => {
+    const start = clientTimelineMonthNumber(project.start);
+    const end = clientTimelineMonthNumber(project.end);
+
+    [start, end].forEach(value => {
+      if (value !== null) {
+        years.add(Math.floor(value / 12));
+      }
+    });
+
+    if (start !== null && end !== null && end >= start) {
+      for (
+        let year = Math.floor(start / 12);
+        year <= Math.floor(end / 12);
+        year++
+      ) {
+        years.add(year);
+      }
+    }
+  });
+
+  const sortedYears = [...years].sort((a, b) => a - b);
+
+  if (!sortedYears.length) {
+    yearSelect.innerHTML = '<option value="">Sem datas cadastradas</option>';
+    monthsContainer.innerHTML = '';
+    summaryContainer.innerHTML =
+      '<div class="empty">Cadastre as datas dos projetos para visualizar o cronograma.</div>';
+    projectsContainer.innerHTML = '';
+    return;
+  }
+
+  const previousYear = Number(yearSelect.value);
+  const selectedYear = sortedYears.includes(previousYear)
+    ? previousYear
+    : sortedYears[sortedYears.length - 1];
+
+  yearSelect.innerHTML = sortedYears.map(year =>
+    `<option value="${year}">${year}</option>`
+  ).join('');
+
+  yearSelect.value = String(selectedYear);
+
+  if (!yearSelect.dataset.timelineBound) {
+    yearSelect.addEventListener('change', () => {
+      clientTimelineSelectedMonth = '';
+      renderClientTimeline();
+    });
+
+    yearSelect.dataset.timelineBound = 'true';
+  }
+
+  const monthNames = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril',
+    'Maio', 'Junho', 'Julho', 'Agosto',
+    'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
+
+  const projectMonths = projects.map(project => ({
+    project,
+    months: clientTimelineProjectMonths(project)
+  }));
+
+  const yearStart = selectedYear * 12;
+
+  const monthCounts = monthNames.map((_, index) => {
+    const monthNumber = yearStart + index;
+
+    return projectMonths.filter(item =>
+      item.months.includes(monthNumber)
+    ).length;
+  });
+
+  const currentMonth = clientTimelineSelectedMonth &&
+    clientTimelineSelectedMonth.startsWith(`${selectedYear}-`)
+      ? Number(clientTimelineSelectedMonth.slice(5, 7)) - 1
+      : monthCounts.findIndex(count => count > 0);
+
+  const activeMonth = currentMonth >= 0 ? currentMonth : 0;
+
+  clientTimelineSelectedMonth =
+    `${selectedYear}-${String(activeMonth + 1).padStart(2, '0')}`;
+
+  monthsContainer.innerHTML = monthNames.map((name, index) => {
+    const month = `${selectedYear}-${String(index + 1).padStart(2, '0')}`;
+    const selected = month === clientTimelineSelectedMonth;
+    const count = monthCounts[index];
+
+    return `
+      <button
+        type="button"
+        data-month="${month}"
+        style="
+          padding:14px 8px;
+          border-radius:10px;
+          border:1px solid ${selected ? '#ff0000' : 'rgba(255,255,255,.12)'};
+          background:${selected ? 'rgba(255,0,0,.12)' : 'rgba(255,255,255,.03)'};
+          color:#fff;
+          cursor:pointer;
+          text-align:center;
+        "
+      >
+        <strong style="display:block;font-size:13px">${name}</strong>
+        <span style="display:block;margin-top:7px;font-size:20px;font-weight:700">${count}</span>
+        <small style="color:#aaa">projeto(s)</small>
+      </button>
+    `;
+  }).join('');
+
+  monthsContainer.querySelectorAll('[data-month]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectClientTimelineMonth(button.dataset.month);
+    });
+  });
+
+  const selectedNumber = yearStart + activeMonth;
+
+  const selectedProjects = projectMonths
+    .filter(item => item.months.includes(selectedNumber))
+    .map(item => item.project);
+
+  summaryContainer.innerHTML = `
+    <h3 style="margin-bottom:6px">
+      ${monthNames[activeMonth]} de ${selectedYear}
+    </h3>
+    <p style="margin:0;color:#aaa">
+      ${selectedProjects.length} projeto(s) neste mês.
+    </p>
+  `;
+
+  projectsContainer.innerHTML = selectedProjects.length
+    ? selectedProjects.map(project => `
+        <div class="region">
+          <div>
+            <strong>${esc(project.name || 'Projeto sem nome')}</strong>
+            <small>
+              ${esc(project.city || 'Cidade não informada')}
+              · ${esc(project.status || 'Status não informado')}
+            </small>
+            <small>
+              Início: ${clientTimelineFormatDate(project.start)}
+              · Conclusão: ${clientTimelineFormatDate(project.end)}
+            </small>
+          </div>
+          <span style="
+            color:${clientTimelineStatusClass(project.status)};
+            font-weight:700;
+            white-space:nowrap;
+          ">
+            ${esc(project.status || 'Sem status')}
+          </span>
+        </div>
+      `).join('')
+    : '<div class="empty">Nenhum projeto previsto para este mês.</div>';
+}
+
 function clientAvailableCities() {
   const cities = new Map();
 
