@@ -111,9 +111,29 @@ main{min-width:0;padding:22px 24px 28px}
 }
 .executive-mode .app{grid-template-columns:1fr}.executive-mode main{padding:28px}.executive-mode .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .executive-mode .metric .value{font-size:32px}
-#exitExecutiveBtn{display:none;position:fixed;top:16px;right:18px;z-index:1500;box-shadow:0 8px 24px #0006}
-.executive-mode #exitExecutiveBtn{display:inline-flex;align-items:center;gap:8px}
-@media(max-width:720px){.executive-mode #exitExecutiveBtn{top:10px;right:10px;padding:9px 12px}}
+
+#exitExecutiveBtn{
+  display:none;
+  position:relative;
+  margin:16px 18px 0 auto;
+  z-index:1;
+  box-shadow:0 8px 24px #0006;
+}
+
+.executive-mode #exitExecutiveBtn{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:max-content;
+}
+
+@media(max-width:720px){
+  .executive-mode #exitExecutiveBtn{
+    margin:10px 10px 0 auto;
+    padding:9px 12px;
+  }
+}
+
 @media(max-width:1000px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.analytics-grid{grid-template-columns:1fr}.executive-mode .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1000px){.app{grid-template-columns:270px 1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.below{grid-template-columns:1fr}main{padding:18px}}
